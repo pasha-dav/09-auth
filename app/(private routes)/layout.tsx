@@ -5,9 +5,5 @@ interface PrivateLayoutProps {
 }
 
 export default function PrivateLayout({ children }: PrivateLayoutProps) {
-  return (
-    <>
-      {children}
-    </>
-  );
+  return <>{children}</>;
 }
