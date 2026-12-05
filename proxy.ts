@@ -1,4 +1,3 @@
-import { parseSetCookie } from 'cookie';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkSession } from '@/lib/api/serverApi';
@@ -23,30 +22,25 @@ export async function proxy(request: NextRequest) {
   let isAuthenticated = Boolean(accessToken);
   let newCookies: string[] = [];
 
-  if (!accessToken && refreshToken) {
+  if (accessToken === undefined && refreshToken) {
     try {
       const response = await checkSession();
-      isAuthenticated = response.data.success;
       newCookies = response.headers['set-cookie'] ?? [];
+      isAuthenticated = response.data.success && newCookies.length > 0;
     } catch {
       isAuthenticated = false;
     }
   }
 
-  // Оновлені токени мають бачити і поточний рендер, і браузер
-  for (const cookie of newCookies) {
-    const { name, value } = parseSetCookie(cookie);
-    if (value) request.cookies.set(name, value);
-  }
+  let response = NextResponse.next();
 
-  let response: NextResponse;
-
-  if (isPrivate && !isAuthenticated) {
+  if (isPrivate && isAuthenticated === false) {
     response = NextResponse.redirect(new URL('/sign-in', request.url));
   } else if (isPublic && isAuthenticated) {
     response = NextResponse.redirect(new URL('/', request.url));
-  } else {
-    response = NextResponse.next({ request: { headers: request.headers } });
+  } else if (newCookies.length > 0) {
+    // Повторний запит тієї ж сторінки: браузер надішле вже оновлені токени
+    response = NextResponse.redirect(request.url);
   }
 
   for (const cookie of newCookies) {
