@@ -1,3 +1,4 @@
+import { parseSetCookie } from 'cookie';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { checkSession } from '@/lib/api/serverApi';
@@ -44,7 +45,11 @@ export async function proxy(request: NextRequest) {
   }
 
   for (const cookie of newCookies) {
-    response.headers.append('Set-Cookie', cookie);
+    const parsed = parseSetCookie(cookie);
+
+    if (parsed.value) {
+      response.cookies.set(parsed.name, parsed.value, parsed);
+    }
   }
 
   return response;
